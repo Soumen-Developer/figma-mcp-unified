@@ -22,7 +22,7 @@ export async function handleListPages(bridge) {
         text: JSON.stringify({
           error: {
             code: 'NOT_CONNECTED',
-            message: 'Figma plugin is not connected. Please open Figma and run the Claude Bridge plugin.'
+            message: 'Figma plugin is not connected. Open the file in Figma Desktop and run the Figma MCP Unified plugin.'
           }
         }, null, 2)
       }],

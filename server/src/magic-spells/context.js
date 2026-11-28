@@ -21,7 +21,7 @@ export async function handleGetContext(bridge) {
         type: 'text',
         text: JSON.stringify({
           connected: false,
-          message: 'Figma plugin is not connected. Please open Figma and run the Claude Bridge plugin.'
+          message: 'Figma plugin is not connected. Open the file in Figma Desktop and run the Figma MCP Unified plugin.'
         }, null, 2)
       }]
     };
