@@ -1,0 +1,16 @@
+# Dependencies
+node_modules/
+
+# Build output (rebuild with `bun run build`)
+dist/
+*.tsbuildinfo
+
+# Secrets and local config
+.env
+.env.*
+!.env.example
+
+# Logs and OS files
+logs/
+*.log
+.DS_Store

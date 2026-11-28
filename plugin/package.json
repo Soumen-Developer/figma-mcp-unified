@@ -1,0 +1,32 @@
+{
+  "name": "@soumen-devloper/figma-mcp-plugin",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Figma Desktop plugin for WebSocket bridge to MCP server",
+  "main": "dist/code.js",
+  "ui": "dist/index.html",
+  "api": "1.0.0",
+  "id": "figma-mcp-unified",
+  "permissions": [],
+  "networkAccess": {
+    "allowedDomains": ["ws://localhost:3055"],
+    "reasoning": "Connects to local MCP server via WebSocket to stream Figma document data to AI tools"
+  },
+  "documentAccess": "dynamic-page",
+  "editorType": ["figma", "dev", "figjam"],
+  "capabilities": ["inspect"],
+  "scripts": {
+    "build": "vite build"
+  },
+  "devDependencies": {
+    "@figma/plugin-typings": "^1.140.0",
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
+    "@vitejs/plugin-react": "^4.7.0",
+    "react": "^18.3.0",
+    "react-dom": "^18.3.0",
+    "typescript": "^5.9.0",
+    "vite": "^5.4.0",
+    "vite-plugin-singlefile": "^2.3.0"
+  }
+}
