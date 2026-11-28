@@ -1,45 +1,27 @@
 {
-  "name": "@soumen-devloper/figma-mcp-unified",
+  "name": "figma-mcp-unified",
   "version": "1.0.0",
-  "description": "Unified Figma MCP Server — design system management, bidirectional sync, and read/write access to Figma via Desktop Bridge plugin",
+  "private": true,
+  "description": "All-in-one Figma MCP: read, create and manage Figma designs from any AI agent — plugin bridge (read/write), REST API, Figma Desktop Dev Mode MCP, design-system tools, one-command setup for every agent.",
   "type": "module",
-  "bin": {
-    "figma-mcp-unified": "server/dist/index.js"
-  },
   "scripts": {
-    "build:server": "cd server && bun install && bun run build",
-    "build:plugin": "cd plugin && bun install && bun run build",
-    "build:rest": "cd rest-client && bun install",
-    "build": "bun run build:server && bun run build:plugin && bun run build:rest",
-    "start": "node server/dist/index.js",
-    "dev": "node server/dist/index.js",
-    "setup:github": "gh repo create Soumen-Developer/figma-mcp-unified --public --source=. --push"
+    "deps": "npm --prefix server install && npm --prefix plugin install",
+    "build": "npm --prefix server run build && npm --prefix plugin run build",
+    "typecheck": "npm --prefix plugin run typecheck",
+    "setup": "npm run deps && npm run build && node scripts/install.mjs",
+    "agents:install": "node scripts/install.mjs",
+    "agents:dry-run": "node scripts/install.mjs --dry-run",
+    "agents:uninstall": "node scripts/install.mjs --uninstall",
+    "smoke": "node scripts/smoke.mjs",
+    "start": "node server/dist/index.js"
   },
-  "keywords": [
-    "figma",
-    "mcp",
-    "model-context-protocol",
-    "design-system",
-    "ai",
-    "figma-plugin"
-  ],
+  "keywords": ["figma", "mcp", "model-context-protocol", "design-system", "figma-plugin", "ai-agents"],
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Soumen-Developer/figma-mcp-unified.git"
+    "url": "git+https://github.com/Soumen-Developer/figma-mcp-unified.git"
   },
   "engines": {
-    "node": ">=18.0.0"
-  },
-  "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.26.0",
-    "ws": "^8.18.0",
-    "zod": "^3.24.0"
-  },
-  "devDependencies": {
-    "@types/node": "^22.0.0",
-    "@types/ws": "^8.18.0",
-    "typescript": "^5.9.0",
-    "bun-types": "^1.3.0"
+    "node": ">=20"
   }
 }

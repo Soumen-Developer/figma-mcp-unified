@@ -6,10 +6,18 @@
   "ui": "dist/index.html",
   "permissions": [],
   "networkAccess": {
-    "allowedDomains": ["ws://localhost:3055"],
-    "reasoning": "Connects to local MCP server via WebSocket to stream Figma document data to AI tools"
+    "allowedDomains": [
+      "ws://localhost:1995"
+    ],
+    "reasoning": "Connects to the local figma-mcp-unified MCP server over WebSocket so AI agents on this computer can read and edit the open file."
   },
   "documentAccess": "dynamic-page",
-  "editorType": ["figma", "dev", "figjam"],
-  "capabilities": ["inspect"]
+  "editorType": [
+    "figma",
+    "dev",
+    "figjam"
+  ],
+  "capabilities": [
+    "inspect"
+  ]
 }

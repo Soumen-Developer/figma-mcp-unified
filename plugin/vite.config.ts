@@ -1,33 +1,19 @@
-import { resolve } from "path";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-import { copyFileSync, mkdirSync } from "fs";
+import { viteSingleFile } from "vite-plugin-singlefile";
 
 export default defineConfig({
-  plugins: [
-    react(),
-    {
-      name: "copy-html",
-      closeBundle() {
-        mkdirSync(resolve(__dirname, "dist"), { recursive: true });
-        copyFileSync(resolve(__dirname, "src/index.html"), resolve(__dirname, "dist/index.html"));
+  plugins: [react(), viteSingleFile()],
+  root: "./src/ui",
+  build: {
+    target: "es2015",
+    cssCodeSplit: false,
+    outDir: "../../dist",
+    rollupOptions: {
+      output: {
+        inlineDynamicImports: true,
       },
     },
-  ],
-  build: {
-    outDir: "dist",
-    lib: {
-      entry: resolve(__dirname, "src/main.ts"),
-      name: "FigmaMCPPlugin",
-      formats: ["iife"],
-      fileName: "code",
-    },
-    copyPublicDir: false,
-    minify: true,
-  },
-  resolve: {
-    alias: {
-      "@figma/plugin-typings": resolve(__dirname, "node_modules/@figma/plugin-typings"),
-    },
+    emptyOutDir: true,
   },
 });

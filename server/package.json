@@ -1,20 +1,49 @@
 {
-  "name": "@soumen-devloper/figma-mcp-server",
+  "name": "figma-mcp-unified-server",
   "version": "1.0.0",
+  "description": "All-in-one Figma MCP server: plugin bridge (read/write), REST API, Figma Desktop Dev Mode MCP, design-system tools",
   "type": "module",
-  "main": "dist/index.js",
-  "scripts": {
-    "build": "tsc",
-    "start": "node dist/index.js"
+  "bin": {
+    "figma-mcp-unified": "dist/index.js"
   },
+  "main": "dist/index.js",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc && node -e \"require('fs').cpSync('src/magic-spells','dist/magic-spells',{recursive:true})\"",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "figma",
+    "mcp",
+    "model-context-protocol",
+    "ai",
+    "design"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Soumen-Developer/figma-mcp-unified.git",
+    "directory": "server"
+  },
+  "homepage": "https://github.com/Soumen-Developer/figma-mcp-unified#readme",
+  "bugs": {
+    "url": "https://github.com/Soumen-Developer/figma-mcp-unified/issues"
+  },
+  "license": "MIT",
   "dependencies": {
+    "@figma/plugin-typings": "^1.140.0",
     "@modelcontextprotocol/sdk": "^1.26.0",
+    "request-filtering-agent": "^3.3.1",
     "ws": "^8.18.0",
     "zod": "^3.24.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
-    "@types/ws": "^8.18.0",
-    "typescript": "^5.9.0"
+    "@types/ws": "^8.5.0",
+    "typescript": "^5.6.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
   }
 }
