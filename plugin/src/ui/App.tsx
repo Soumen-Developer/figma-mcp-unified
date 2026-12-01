@@ -234,7 +234,7 @@ export default function App() {
           <span className="sponsored-text">
             Figma MCP Unified
             <br />
-            Built on gethopp/figma-mcp-bridge
+            Built on figma-mcp-bridge
           </span>
         </div>
       </div>
