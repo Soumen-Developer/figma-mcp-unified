@@ -1,4 +1,4 @@
-// Ported from @magic-spells/figma-mcp-bridge v0.4.0 src/tools/index.js (MIT, see THIRD_PARTY_NOTICES.md).
+// Third-party MIT-licensed code; origin, copyright and license: THIRD_PARTY_NOTICES.md.
 /**
  * Tool registry - registers all Figma tools with the MCP server
  */
@@ -134,6 +134,7 @@ try {
 
 // Color schema for fill/stroke shorthand
 const colorSchema = z.union([
+  z.string().describe('Hex color, e.g. "#FF0000" or "#FF000080" (with alpha)'),
   z.object({
     color: z.string().describe('Hex color (e.g., "#FF0000" or "#FF0000FF" with alpha)')
   }),
@@ -144,7 +145,33 @@ const colorSchema = z.union([
     a: z.number().min(0).max(1).optional().describe('Alpha (0-1, optional)')
   }),
   z.array(z.any()).describe('Full Figma fills array')
-]);
+]).transform((v) => (typeof v === 'string' ? { color: v } : v));
+
+// Line height / letter spacing: accept 24, "150%", "auto" or Figma's {unit, value}.
+const toLineValue = (v, allowAuto) => {
+  if (typeof v === 'number') return { unit: 'PIXELS', value: v };
+  if (typeof v === 'string') {
+    const s = v.trim().toLowerCase();
+    if (allowAuto && s === 'auto') return { unit: 'AUTO' };
+    const n = parseFloat(s);
+    if (Number.isNaN(n)) throw new Error(`Invalid value "${v}"`);
+    return s.endsWith('%') ? { unit: 'PERCENT', value: n } : { unit: 'PIXELS', value: n };
+  }
+  return v;
+};
+const lineHeightSchema = z.union([
+  z.number().describe('Pixels'),
+  z.string().describe('"auto", "24" (px) or "150%"'),
+  z.object({ unit: z.literal('AUTO') }),
+  z.object({ unit: z.literal('PIXELS'), value: z.number() }),
+  z.object({ unit: z.literal('PERCENT'), value: z.number() })
+]).transform((v) => toLineValue(v, true));
+const letterSpacingSchema = z.union([
+  z.number().describe('Pixels'),
+  z.string().describe('"0.5" (px) or "2%"'),
+  z.object({ unit: z.literal('PIXELS'), value: z.number() }),
+  z.object({ unit: z.literal('PERCENT'), value: z.number() })
+]).transform((v) => toLineValue(v, false));
 
 // ============================================================
 // FigJam shared enums
@@ -526,7 +553,7 @@ export function registerTools(server, bridge) {
     'Export a node as an image (PNG, SVG, JPG, or PDF). The image is WRITTEN TO DISK and the file path is returned — ' +
     'read that file to actually view the render (inline base64 cannot be viewed, which is why this is file-first). ' +
     'Response is { success, nodeId, path, format, scale, bytes } with no inline image data. ' +
-    'Pass outputPath to choose the destination; omit it and the file lands in the OS temp dir under figma-mcp-bridge/. ' +
+    'Pass outputPath to choose the destination; omit it and the file lands in the OS temp dir under figma-mcp-unified/. ' +
     'Set returnBase64: true only if you genuinely need the raw data inline instead of a file. ' +
     'Exporting and LOOKING at the render is the only way to catch composition problems that property readback cannot see.',
     {
@@ -831,38 +858,38 @@ export function registerTools(server, bridge) {
   // ============================================================
 
   // DISABLED - Uncomment to enable advanced shape tools
-  // // figma_create_polygon - Create a polygon or star
-  // server.tool(
-  //   'figma_create_polygon',
-  //   'Create a polygon (triangle, pentagon, hexagon, etc.) or star shape. Set innerRadius (0-1) to create a star with spiky points.',
-  //   {
-  //     x: z.number().optional().default(0).describe('X position'),
-  //     y: z.number().optional().default(0).describe('Y position'),
-  //     width: z.number().optional().default(100).describe('Width in pixels'),
-  //     height: z.number().optional().default(100).describe('Height in pixels'),
-  //     pointCount: z.number().min(3).optional().default(5).describe('Number of sides (polygon) or points (star). Minimum 3.'),
-  //     innerRadius: z.number().min(0).max(1).optional().describe('Inner radius ratio for stars (0-1). 0 = very spiky, 1 = polygon. Omit for regular polygon.'),
-  //     name: z.string().optional().describe('Node name'),
-  //     fills: colorSchema.optional().describe('Fill color'),
-  //     strokes: colorSchema.optional().describe('Stroke color'),
-  //     strokeWeight: z.number().optional().describe('Stroke weight in pixels'),
-  //     cornerRadius: z.number().optional().describe('Corner radius for vertices'),
-  //     parentId: z.string().optional().describe('Parent node ID (defaults to current page)')
-  //   },
-  //   async (args) => handleCreatePolygon(bridge, args)
-  // );
+  // figma_create_polygon - Create a polygon or star
+  server.tool(
+    'figma_create_polygon',
+    'Create a polygon (triangle, pentagon, hexagon, etc.) or star shape. Set innerRadius (0-1) to create a star with spiky points.',
+    {
+      x: z.number().optional().default(0).describe('X position'),
+      y: z.number().optional().default(0).describe('Y position'),
+      width: z.number().optional().default(100).describe('Width in pixels'),
+      height: z.number().optional().default(100).describe('Height in pixels'),
+      pointCount: z.number().min(3).optional().default(5).describe('Number of sides (polygon) or points (star). Minimum 3.'),
+      innerRadius: z.number().min(0).max(1).optional().describe('Inner radius ratio for stars (0-1). 0 = very spiky, 1 = polygon. Omit for regular polygon.'),
+      name: z.string().optional().describe('Node name'),
+      fills: colorSchema.optional().describe('Fill color'),
+      strokes: colorSchema.optional().describe('Stroke color'),
+      strokeWeight: z.number().optional().describe('Stroke weight in pixels'),
+      cornerRadius: z.number().optional().describe('Corner radius for vertices'),
+      parentId: z.string().optional().describe('Parent node ID (defaults to current page)')
+    },
+    async (args) => handleCreatePolygon(bridge, args)
+  );
 
-  // // figma_boolean_operation - Perform boolean operations on shapes
-  // server.tool(
-  //   'figma_boolean_operation',
-  //   'Combine multiple shapes using boolean operations (union, subtract, intersect, exclude) or flatten them into a single vector.',
-  //   {
-  //     operation: z.enum(['UNION', 'SUBTRACT', 'INTERSECT', 'EXCLUDE', 'FLATTEN']).describe('Boolean operation type: UNION (combine), SUBTRACT (cut), INTERSECT (overlap only), EXCLUDE (non-overlap only), FLATTEN (destructive vector)'),
-  //     nodeIds: z.array(z.string()).min(2).describe('Array of node IDs to combine (minimum 2 nodes)'),
-  //     name: z.string().optional().describe('Name for the resulting node')
-  //   },
-  //   async (args) => handleBooleanOperation(bridge, args)
-  // );
+  // figma_boolean_operation - Perform boolean operations on shapes
+  server.tool(
+    'figma_boolean_operation',
+    'Combine multiple shapes using boolean operations (union, subtract, intersect, exclude) or flatten them into a single vector.',
+    {
+      operation: z.enum(['UNION', 'SUBTRACT', 'INTERSECT', 'EXCLUDE', 'FLATTEN']).describe('Boolean operation type: UNION (combine), SUBTRACT (cut), INTERSECT (overlap only), EXCLUDE (non-overlap only), FLATTEN (destructive vector)'),
+      nodeIds: z.array(z.string()).min(2).describe('Array of node IDs to combine (minimum 2 nodes)'),
+      name: z.string().optional().describe('Name for the resulting node')
+    },
+    async (args) => handleBooleanOperation(bridge, args)
+  );
 
   // // figma_zoom_to_node - Zoom viewport to focus on specific nodes
   // server.tool(
@@ -874,20 +901,20 @@ export function registerTools(server, bridge) {
   //   async (args) => handleZoomToNode(bridge, args)
   // );
 
-  // // figma_set_blend_mode - Set blend mode on a node
-  // server.tool(
-  //   'figma_set_blend_mode',
-  //   'Set the blend mode (layer blending) of a node. Controls how the node visually blends with layers below it.',
-  //   {
-  //     nodeId: z.string().describe('The node ID to modify'),
-  //     blendMode: z.enum([
-  //       'PASS_THROUGH', 'NORMAL', 'DARKEN', 'MULTIPLY', 'LINEAR_BURN', 'COLOR_BURN',
-  //       'LIGHTEN', 'SCREEN', 'LINEAR_DODGE', 'COLOR_DODGE', 'OVERLAY', 'SOFT_LIGHT',
-  //       'HARD_LIGHT', 'DIFFERENCE', 'EXCLUSION', 'HUE', 'SATURATION', 'COLOR', 'LUMINOSITY'
-  //     ]).describe('Blend mode: NORMAL (default), MULTIPLY (darken), SCREEN (lighten), OVERLAY (contrast), etc.')
-  //   },
-  //   async (args) => handleSetBlendMode(bridge, args)
-  // );
+  // figma_set_blend_mode - Set blend mode on a node
+  server.tool(
+    'figma_set_blend_mode',
+    'Set the blend mode (layer blending) of a node. Controls how the node visually blends with layers below it.',
+    {
+      nodeId: z.string().describe('The node ID to modify'),
+      blendMode: z.enum([
+        'PASS_THROUGH', 'NORMAL', 'DARKEN', 'MULTIPLY', 'LINEAR_BURN', 'COLOR_BURN',
+        'LIGHTEN', 'SCREEN', 'LINEAR_DODGE', 'COLOR_DODGE', 'OVERLAY', 'SOFT_LIGHT',
+        'HARD_LIGHT', 'DIFFERENCE', 'EXCLUSION', 'HUE', 'SATURATION', 'COLOR', 'LUMINOSITY'
+      ]).describe('Blend mode: NORMAL (default), MULTIPLY (darken), SCREEN (lighten), OVERLAY (contrast), etc.')
+    },
+    async (args) => handleSetBlendMode(bridge, args)
+  );
 
   // figma_detach_instance - Detach instance from component
   server.tool(
@@ -917,23 +944,23 @@ export function registerTools(server, bridge) {
   );
 
   // DISABLED - Uncomment to enable custom vector paths
-  // // figma_create_vector - Create a custom vector path
-  // server.tool(
-  //   'figma_create_vector',
-  //   'Create a custom vector shape using SVG-style path data. Supports M (move), L (line), Q (quadratic curve), C (cubic bezier), Z (close).',
-  //   {
-  //     x: z.number().optional().default(0).describe('X position'),
-  //     y: z.number().optional().default(0).describe('Y position'),
-  //     data: z.string().describe('SVG path string (e.g., "M 0 100 L 100 100 L 50 0 Z" for triangle)'),
-  //     windingRule: z.enum(['NONZERO', 'EVENODD', 'NONE']).optional().default('NONZERO').describe('Fill rule: NONZERO (solid), EVENODD (holes), NONE (outline only)'),
-  //     name: z.string().optional().default('Vector').describe('Node name'),
-  //     fills: colorSchema.optional().describe('Fill color'),
-  //     strokes: colorSchema.optional().describe('Stroke color'),
-  //     strokeWeight: z.number().optional().describe('Stroke weight in pixels'),
-  //     parentId: z.string().optional().describe('Parent node ID (defaults to current page)')
-  //   },
-  //   async (args) => handleCreateVector(bridge, args)
-  // );
+  // figma_create_vector - Create a custom vector path
+  server.tool(
+    'figma_create_vector',
+    'Create a custom vector shape using SVG-style path data. Supports M (move), L (line), Q (quadratic curve), C (cubic bezier), Z (close).',
+    {
+      x: z.number().optional().default(0).describe('X position'),
+      y: z.number().optional().default(0).describe('Y position'),
+      data: z.string().describe('SVG path string (e.g., "M 0 100 L 100 100 L 50 0 Z" for triangle)'),
+      windingRule: z.enum(['NONZERO', 'EVENODD', 'NONE']).optional().default('NONZERO').describe('Fill rule: NONZERO (solid), EVENODD (holes), NONE (outline only)'),
+      name: z.string().optional().default('Vector').describe('Node name'),
+      fills: colorSchema.optional().describe('Fill color'),
+      strokes: colorSchema.optional().describe('Stroke color'),
+      strokeWeight: z.number().optional().describe('Stroke weight in pixels'),
+      parentId: z.string().optional().describe('Parent node ID (defaults to current page)')
+    },
+    async (args) => handleCreateVector(bridge, args)
+  );
 
   // figma_rename_node - Rename nodes
   server.tool(
@@ -982,15 +1009,8 @@ export function registerTools(server, bridge) {
       fontStyle: z.string().optional().describe('Font style (e.g., "Bold", "Regular")'),
       textCase: z.enum(['ORIGINAL', 'UPPER', 'LOWER', 'TITLE']).optional().describe('Text case transformation'),
       textDecoration: z.enum(['NONE', 'UNDERLINE', 'STRIKETHROUGH']).optional().describe('Text decoration'),
-      lineHeight: z.union([
-        z.object({ unit: z.literal('AUTO') }),
-        z.object({ unit: z.literal('PIXELS'), value: z.number() }),
-        z.object({ unit: z.literal('PERCENT'), value: z.number() })
-      ]).optional().describe('Line height (AUTO, or PIXELS/PERCENT with value)'),
-      letterSpacing: z.union([
-        z.object({ unit: z.literal('PIXELS'), value: z.number() }),
-        z.object({ unit: z.literal('PERCENT'), value: z.number() })
-      ]).optional().describe('Letter spacing (PIXELS or PERCENT with value)'),
+      lineHeight: lineHeightSchema.optional().describe('Line height (AUTO, or PIXELS/PERCENT with value)'),
+      letterSpacing: letterSpacingSchema.optional().describe('Letter spacing (PIXELS or PERCENT with value)'),
       textAlignHorizontal: z.enum(['LEFT', 'CENTER', 'RIGHT', 'JUSTIFIED']).optional().describe('Horizontal text alignment'),
       textAlignVertical: z.enum(['TOP', 'CENTER', 'BOTTOM']).optional().describe('Vertical text alignment')
     },
@@ -1018,15 +1038,8 @@ export function registerTools(server, bridge) {
       fontFamily: z.string().optional().default('Inter').describe('Font family'),
       fontStyle: z.string().optional().default('Regular').describe('Font style (Regular, Bold, etc.)'),
       fontSize: z.number().optional().default(16).describe('Font size in pixels'),
-      lineHeight: z.union([
-        z.object({ unit: z.literal('AUTO') }),
-        z.object({ unit: z.literal('PIXELS'), value: z.number() }),
-        z.object({ unit: z.literal('PERCENT'), value: z.number() })
-      ]).optional().describe('Line height'),
-      letterSpacing: z.union([
-        z.object({ unit: z.literal('PIXELS'), value: z.number() }),
-        z.object({ unit: z.literal('PERCENT'), value: z.number() })
-      ]).optional().describe('Letter spacing'),
+      lineHeight: lineHeightSchema.optional().describe('Line height'),
+      letterSpacing: letterSpacingSchema.optional().describe('Letter spacing'),
       textCase: z.enum(['ORIGINAL', 'UPPER', 'LOWER', 'TITLE']).optional().describe('Text case'),
       textDecoration: z.enum(['NONE', 'UNDERLINE', 'STRIKETHROUGH']).optional().describe('Text decoration'),
       description: z.string().optional().describe('Style description')
@@ -1225,16 +1238,16 @@ export function registerTools(server, bridge) {
   );
 
   // DISABLED - Uncomment to enable page reordering
-  // // figma_reorder_page - Reorder a page
-  // server.tool(
-  //   'figma_reorder_page',
-  //   'Change the position of a page in the page list.',
-  //   {
-  //     pageId: z.string().describe('The page ID to reorder'),
-  //     index: z.number().describe('New position in the page list (0 = first)')
-  //   },
-  //   async (args) => handleReorderPage(bridge, args)
-  // );
+  // figma_reorder_page - Reorder a page
+  server.tool(
+    'figma_reorder_page',
+    'Change the position of a page in the page list.',
+    {
+      pageId: z.string().describe('The page ID to reorder'),
+      index: z.number().describe('New position in the page list (0 = first)')
+    },
+    async (args) => handleReorderPage(bridge, args)
+  );
 
   // ============================================================
   // Node Structure Tools
@@ -1325,30 +1338,30 @@ export function registerTools(server, bridge) {
   );
 
   // DISABLED - Uncomment to enable layout grids
-  // // figma_set_layout_grids - Set layout grids on a frame
-  // server.tool(
-  //   'figma_set_layout_grids',
-  //   'Set layout grids on a frame. Grids help with alignment and spacing. Pass an empty array to remove all grids.',
-  //   {
-  //     nodeId: z.string().describe('The frame node ID to set grids on'),
-  //     layoutGrids: z.array(z.object({
-  //       pattern: z.enum(['COLUMNS', 'ROWS', 'GRID']).describe('Grid pattern type'),
-  //       sectionSize: z.number().optional().describe('Size of each column/row/cell in pixels'),
-  //       visible: z.boolean().optional().default(true).describe('Whether grid is visible'),
-  //       color: z.object({
-  //         r: z.number().min(0).max(1).describe('Red (0-1)'),
-  //         g: z.number().min(0).max(1).describe('Green (0-1)'),
-  //         b: z.number().min(0).max(1).describe('Blue (0-1)'),
-  //         a: z.number().min(0).max(1).optional().default(0.1).describe('Alpha (0-1)')
-  //       }).optional().describe('Grid color with alpha'),
-  //       alignment: z.enum(['MIN', 'CENTER', 'MAX', 'STRETCH']).optional().describe('Column/row alignment (for COLUMNS/ROWS pattern)'),
-  //       gutterSize: z.number().optional().describe('Gutter size between columns/rows in pixels'),
-  //       offset: z.number().optional().describe('Offset from edge in pixels'),
-  //       count: z.number().optional().describe('Number of columns/rows (use large number like 100 for auto)')
-  //     })).describe('Array of layout grid configurations')
-  //   },
-  //   async (args) => handleSetLayoutGrids(bridge, args)
-  // );
+  // figma_set_layout_grids - Set layout grids on a frame
+  server.tool(
+    'figma_set_layout_grids',
+    'Set layout grids on a frame. Grids help with alignment and spacing. Pass an empty array to remove all grids.',
+    {
+      nodeId: z.string().describe('The frame node ID to set grids on'),
+      layoutGrids: z.array(z.object({
+        pattern: z.enum(['COLUMNS', 'ROWS', 'GRID']).describe('Grid pattern type'),
+        sectionSize: z.number().optional().describe('Size of each column/row/cell in pixels'),
+        visible: z.boolean().optional().default(true).describe('Whether grid is visible'),
+        color: z.object({
+          r: z.number().min(0).max(1).describe('Red (0-1)'),
+          g: z.number().min(0).max(1).describe('Green (0-1)'),
+          b: z.number().min(0).max(1).describe('Blue (0-1)'),
+          a: z.number().min(0).max(1).optional().default(0.1).describe('Alpha (0-1)')
+        }).optional().describe('Grid color with alpha'),
+        alignment: z.enum(['MIN', 'CENTER', 'MAX', 'STRETCH']).optional().describe('Column/row alignment (for COLUMNS/ROWS pattern)'),
+        gutterSize: z.number().optional().describe('Gutter size between columns/rows in pixels'),
+        offset: z.number().optional().describe('Offset from edge in pixels'),
+        count: z.number().optional().describe('Number of columns/rows (use large number like 100 for auto)')
+      })).describe('Array of layout grid configurations')
+    },
+    async (args) => handleSetLayoutGrids(bridge, args)
+  );
 
   // ============================================================
   // FigJam Tools
@@ -1375,7 +1388,7 @@ export function registerTools(server, bridge) {
   // figma_set_sticky - Update a sticky's metadata
   server.tool(
     'figma_set_sticky',
-    'FigJam only: toggle a sticky note between square (240×240) and wide-rectangle variants. Use figma_set_text to change the body text. (Author name/visibility are read-only at runtime — Figma sets them from the active user.)',
+    'FigJam only: toggle a sticky note between square (240×240) and wide-rectangle variants. Use set_text_content to change the body text. (Author name/visibility are read-only at runtime — Figma sets them from the active user.)',
     {
       nodeId: z.string().describe('The STICKY node ID'),
       isWideWidth: z.boolean().optional().describe('Wide vs square sticky')

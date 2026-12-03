@@ -1,3 +1,4 @@
+// Third-party MIT-licensed code; origin, copyright and license: THIRD_PARTY_NOTICES.md.
 import { LayerNode, PlainLayerNode } from "../types";
 import { traverseAsync } from "../utils";
 import { processLayer } from "./processLayer";

@@ -10,3 +10,6 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+/** Plugin version from package.json (injected by vite). */
+declare const __APP_VERSION__: string;

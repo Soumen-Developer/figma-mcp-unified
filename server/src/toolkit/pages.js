@@ -1,4 +1,4 @@
-// Ported from @magic-spells/figma-mcp-bridge v0.4.0 src/tools/pages.js (MIT, see THIRD_PARTY_NOTICES.md).
+// Third-party MIT-licensed code; origin, copyright and license: THIRD_PARTY_NOTICES.md.
 /**
  * figma_list_pages tool
  * Returns all pages in the current Figma document

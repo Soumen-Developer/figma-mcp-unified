@@ -1,6 +1,6 @@
 import { serializeNode } from "./serializer";
 import type { SerializableNode } from "./serializer";
-import { addLayersToFrame } from "../html-figma/figma";
+import { addLayersToFrame } from "../html-import/figma";
 import { getPrototypeConnections, scanPrototype, tracePrototypeFlow } from "./prototype";
 import { handleUnifiedRequest } from "./unified";
 
@@ -124,10 +124,10 @@ const getFileKey = (): string => {
   if (!cachedFallbackFileKey) {
     cachedFallbackFileKey = generateFallbackFileKey();
     console.warn(
-      `[figma-mcp-bridge] figma.fileKey unavailable for "${figma.root.name}". ` +
+      `[figma-mcp-unified] figma.fileKey unavailable for "${figma.root.name}". ` +
         `Using session fallback key "${cachedFallbackFileKey}". ` +
         `If you encounter this in a built plugin, please report at ` +
-        `https://github.com/gethopp/figma-mcp-bridge/issues with steps to reproduce.`
+        `https://github.com/Soumen-Developer/figma-mcp-unified/issues with steps to reproduce.`
     );
   }
   return cachedFallbackFileKey;
@@ -140,6 +140,8 @@ const sendStatus = () => {
       fileName: figma.root.name,
       fileKey: getFileKey(),
       selectionCount: figma.currentPage.selection.length,
+      pageName: figma.currentPage.name,
+      editorType: figma.editorType,
     },
   });
 };
@@ -2339,7 +2341,7 @@ const handleRequest = async (request: ServerRequest): Promise<PluginResponse> =>
           { type?: unknown; width?: unknown; height?: unknown } | undefined;
         if (!root || typeof root !== "object" || typeof root.type !== "string") {
           throw new Error(
-            "layers (an html-figma LayerNode tree) is required for import_html_layers"
+            "layers (a LayerNode tree) is required for import_html_layers"
           );
         }
 
@@ -2358,7 +2360,7 @@ const handleRequest = async (request: ServerRequest): Promise<PluginResponse> =>
         await appendToParentIfProvided(wrapper, params.parentId);
         positionNode(wrapper, params.x, params.y);
 
-        // html-figma catches per-layer render errors internally and keeps
+        // The HTML importer catches per-layer render errors internally and keeps
         // going, so a failed layer would otherwise be silent. Count the tree
         // up front and compare with how many layers actually rendered.
         const countLayers = (layer: unknown): number => {
@@ -2373,7 +2375,7 @@ const handleRequest = async (request: ServerRequest): Promise<PluginResponse> =>
         const expectedLayerCount = countLayers(root);
 
         let layerCount = 0;
-        // html-figma renderer: walks the tree, creates frames/text/rects/SVG
+        // HTML importer: walks the tree, creates frames/text/rects/SVG
         // vectors, matches installed fonts (including weights carried by the
         // serialization), and resolves image fills.
         await addLayersToFrame([root as never], wrapper, () => {
@@ -3144,7 +3146,7 @@ const handleRequest = async (request: ServerRequest): Promise<PluginResponse> =>
         };
       }
       default: {
-        // figma-mcp-unified: screen builder, design-system tools, magic-spells (ms:*) commands.
+        // figma-mcp-unified: screen builder, design-system tools, toolkit (tk:*) commands.
         const rawType = (request as { type: string }).type;
         const unified = await handleUnifiedRequest(rawType, request.nodeIds, request.params);
         if (unified.handled) {
@@ -3163,7 +3165,7 @@ const handleRequest = async (request: ServerRequest): Promise<PluginResponse> =>
 };
 
 const UI_WIDTH = 320;
-const UI_EXPANDED_HEIGHT = 180;
+const UI_EXPANDED_HEIGHT = 300;
 /** Just the status bar: the collapsed ("minimized") window. */
 const UI_COLLAPSED_HEIGHT = 36;
 const UI_COLLAPSED_KEY = "ui-collapsed";
@@ -3201,9 +3203,18 @@ figma.on("selectionchange", () => {
   sendStatus();
 });
 
+figma.on("currentpagechange", () => {
+  sendStatus();
+});
+
 figma.ui.onmessage = async (message) => {
   if (message.type === "ui-ready") {
     sendStatus();
+    return;
+  }
+
+  if (message.type === "open-url" && typeof message.url === "string" && /^https:\/\/github\.com\//.test(message.url)) {
+    figma.openExternal(message.url);
     return;
   }
 

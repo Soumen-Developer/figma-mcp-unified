@@ -16,7 +16,15 @@ One server for reading, creating and managing Figma designs from any agent.
 4. For responsive work, build each breakpoint as its own frame (desktop, tablet, iphone).
 
 ## Managing design systems
-lint_design, audit_accessibility, design_system_report, export_tokens (css, scss, tailwind, tailwind4, dtcg, json, ts, swift, dart), import_tokens, variable CRUD (create_variable_collection, create_variable, set_variable, add_mode, ...), create_paint_style / create_text_style, set_description, generate_component_doc, check_design_parity.
+lint_design, audit_accessibility, design_system_report, export_tokens (css, scss, tailwind, tailwind4, dtcg, json, ts, swift, dart), import_tokens, create_design_system_rules, variable CRUD (create_variable_collection, create_variable, set_variable, add_mode, ...), create_paint_style / create_text_style / create_effect_style / create_elevation_styles / create_grid_style, component properties (add/edit/delete/bind_component_property), instances (set_instance_properties, copy_instance_overrides, reset_instance_overrides, find_instances), set_description, generate_component_doc, check_design_parity, get_colors_used + replace_color (tokenize hard-coded colors).
+
+## More
+- Effects: apply_effects presets (glass, glassmorphism, noise, texture, glow, neon, neumorphism, elevation-1..5, progressive-blur, ...) or raw GLASS/NOISE/TEXTURE effects.
+- Text: scan_text_nodes, set_text_contents, find_replace_text, style_text_range. Notes: set_annotations / get_annotations.
+- Code & QA: get_css, generate_code, download_assets, compare_images (screenshot vs design), get_document_changes.
+- Placement & safety: find_free_space before building, checkpoint before risky edits.
+- FigJam: create_diagram (Mermaid), read_board. Slides: list_slides, create_slide, reorder_slides, set_slide_transition, focus_slide.
+- Limits: Starter plans allow 1 variable mode; get_code_context needs a Dev/Full seat.
 
 ## Safety
 delete_nodes needs confirm: true. run_script executes arbitrary Plugin API code and is only available when FIGMA_BRIDGE_ENABLE_RUN_SCRIPT=1.

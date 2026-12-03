@@ -6,12 +6,12 @@ import { Node } from "./node.js";
 import { Election } from "./election.js";
 import { registerTools } from "./tools.js";
 import { registerUnifiedTools } from "./unified-tools.js";
-import { registerMagicSpellsAdapter } from "./magic-spells-adapter.js";
+import { registerToolkitAdapter } from "./toolkit-adapter.js";
+import { registerExtraTools } from "./extra-tools.js";
 import { SERVER_INSTRUCTIONS } from "./instructions.js";
 import { VERSION } from "./version.js";
 
-// figma-mcp-unified listens on 1995 so it never joins the leader election of a
-// stock gethopp bridge (1994), whose plugin lacks the unified handlers.
+// figma-mcp-unified listens on 1995 by default.
 // Overridable so a fork/test instance can run beside it. The plugin must be built with the
 // matching VITE_FIGMA_BRIDGE_WS URL (which must also be listed in the
 // plugin manifest's networkAccess.allowedDomains).
@@ -105,7 +105,8 @@ async function main(): Promise<void> {
 
   registerTools(server, node, PORT);
   registerUnifiedTools(server, node, PORT);
-  registerMagicSpellsAdapter(server, node, PORT);
+  registerToolkitAdapter(server, node, PORT);
+  registerExtraTools(server, node);
 
   console.error(`Starting MCP server (role: ${node.roleName})`);
 

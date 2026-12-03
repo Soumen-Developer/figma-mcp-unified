@@ -4,7 +4,9 @@
   "api": "1.0.0",
   "main": "dist/code.js",
   "ui": "dist/index.html",
-  "permissions": [],
+  "permissions": [
+    "teamlibrary"
+  ],
   "networkAccess": {
     "allowedDomains": [
       "ws://localhost:1995"
@@ -15,7 +17,8 @@
   "editorType": [
     "figma",
     "dev",
-    "figjam"
+    "figjam",
+    "slides"
   ],
   "capabilities": [
     "inspect"

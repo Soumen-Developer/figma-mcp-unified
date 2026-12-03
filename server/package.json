@@ -1,6 +1,6 @@
 {
   "name": "figma-mcp-unified-server",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "All-in-one Figma MCP server: plugin bridge (read/write), REST API, Figma Desktop Dev Mode MCP, design-system tools",
   "type": "module",
   "bin": {
@@ -11,7 +11,7 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsc && node -e \"require('fs').cpSync('src/magic-spells','dist/magic-spells',{recursive:true})\"",
+    "build": "tsc && node -e \"require('fs').cpSync('src/toolkit','dist/toolkit',{recursive:true})\"",
     "prepublishOnly": "npm run build"
   },
   "keywords": [

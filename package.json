@@ -1,8 +1,8 @@
 {
   "name": "figma-mcp-unified",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "All-in-one Figma MCP: read, create and manage Figma designs from any AI agent — plugin bridge (read/write), REST API, Figma Desktop Dev Mode MCP, design-system tools, one-command setup for every agent.",
+  "description": "All-in-one Figma MCP: read, create and manage Figma designs from any AI agent \u2014 plugin bridge (read/write), REST API, Figma Desktop Dev Mode MCP, design-system tools, one-command setup for every agent.",
   "type": "module",
   "scripts": {
     "deps": "npm --prefix server install && npm --prefix plugin install",
@@ -13,9 +13,20 @@
     "agents:dry-run": "node scripts/install.mjs --dry-run",
     "agents:uninstall": "node scripts/install.mjs --uninstall",
     "smoke": "node scripts/smoke.mjs",
-    "start": "node server/dist/index.js"
+    "start": "node server/dist/index.js",
+    "doctor": "node scripts/doctor.mjs",
+    "test": "node scripts/unit-test.mjs && node scripts/smoke.mjs && node scripts/doctor.mjs",
+    "test:unit": "node scripts/unit-test.mjs",
+    "test:live": "node scripts/live-test.mjs"
   },
-  "keywords": ["figma", "mcp", "model-context-protocol", "design-system", "figma-plugin", "ai-agents"],
+  "keywords": [
+    "figma",
+    "mcp",
+    "model-context-protocol",
+    "design-system",
+    "figma-plugin",
+    "ai-agents"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",

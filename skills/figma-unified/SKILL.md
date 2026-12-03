@@ -1,11 +1,11 @@
 ---
 name: figma-unified
-description: Read, create and manage Figma designs through the figma-mcp-unified MCP server (plus Figma's official server for browser-only files). Use when the user wants to get a design from Figma, build or edit screens/components in Figma (web or mobile app layouts), manage a design system (tokens, variables, styles, components), audit designs for consistency or accessibility, or turn a Figma design into code.
+description: Read, create and manage Figma designs through the figma-mcp-unified MCP server (plus Figma's official server for browser-only files). Use when the user wants to get a design from Figma, build or edit screens/components in Figma (web or mobile app layouts), apply effects (glass, noise, glow, shadows), manage a design system (tokens, variables, styles, component properties), audit designs for consistency or accessibility, turn a Figma design into code or compare an implementation with it, draw FigJam diagrams, or build Figma Slides.
 ---
 
 # Figma, all in one
 
-The `figma-mcp-unified` server exposes ~150 tools over four backends. Pick the right one, reuse the file's design system, and always look at what you built.
+The `figma-mcp-unified` server exposes ~220 tools over four backends. Pick the right one, reuse the file's design system, and always look at what you built.
 
 ## 1. Orient (every session)
 
@@ -31,6 +31,7 @@ If the user gives a Figma URL, `parse_figma_url` splits it into `fileKey` + `nod
 
 ## 3. Create designs
 
+0. **Place it safely.** `find_free_space` returns an empty spot so new frames never cover existing work; builds go to the page open in Figma (use `parentId` = a section/frame to target a place). For risky edits of existing work, `checkpoint` (action create) first.
 1. **Inventory first.** `list_components`, `get_local_variables` / `search_variables`, `get_local_styles`, `list_fonts`. Reuse what exists — instances of real components, colors bound to variables (`fillVariable`), text styles (`textStyle`).
 2. **Build in one call** with `build_screen`. Choose a `preset`: web → `desktop` (1440), `laptop`, `tablet`, `mobile-web`; app → `iphone` (393×852), `iphone-pro-max`, `android` (412×917), `ipad-mini`, `watch`.
 3. **Use auto layout everywhere**: `layout: {mode: "VERTICAL", gap: 16, padding: [24, 20]}` and `sizing: {horizontal: "FILL"}` for children that stretch. Avoid absolute x/y except for overlays (`absolute: true`).
@@ -73,7 +74,33 @@ Example spec (mobile login):
 - Styles: `create_paint_style`, `create_text_style`, `apply_style`, `delete_style`.
 - Components: `create_component_from_node`, `combine_as_variants`, `create_instance`, `swap_instance`, `detach_instance`, `set_description`, `generate_component_doc`, `check_design_parity` (Figma props vs a React/TS component).
 
-## 5. Rules
+## 5. Components, text, colors and effects
+
+- Component properties: `add_component_property` (TEXT, BOOLEAN, INSTANCE_SWAP, VARIANT, SLOT) then `bind_component_property` (field `characters` / `visible` / `mainComponent`), `edit_component_property`, `delete_component_property`. Names may omit the `#id` suffix.
+- Instances: `set_instance_properties`, `get_instance_overrides`, `copy_instance_overrides` (fill one card, copy to the rest), `reset_instance_overrides`, `find_instances`, `arrange_component_set` (tidy variant grid).
+- Text: `scan_text_nodes`, `set_text_contents` (batch), `find_replace_text` (keeps styling, regex, dryRun), `style_text_range` (bold/color/link part of a text).
+- Colors: `get_colors_used` (palette audit, which colors are tokenized), `replace_color` (hex → hex, or bind to a variable with `toVariable`).
+- Effects: `apply_effects` with a preset (glass, glassmorphism, frosted, noise/grain, duotone-noise, texture, glow, neon, neumorphism, pressed, inner-glow, elevation-1…5, progressive-blur, soft/hard/long-shadow) or raw GLASS / NOISE / TEXTURE / progressive blur; `create_effect_style` (preset or raw), `create_elevation_styles`, `create_grid_style`.
+- Vectors: `create_polygon` (stars with `innerRadius`), `create_vector` (SVG path), `boolean_operation`, `outline_stroke`, `set_mask`, `set_blend_mode`.
+- Dev Mode notes: `set_annotations` / `get_annotations`. Metadata on layers: `set_plugin_data` / `get_plugin_data`.
+- Batch naming: `rename_nodes` (pattern `Card {n:2}` or find/replace).
+
+## 6. Design → code and QA
+
+- `get_css` (Figma's own CSS), `generate_code` (html or react; css, tailwind or inline; with `outputDir` it also writes images and SVG icons), `download_assets` (original images + SVG icons), `create_design_system_rules` (rules file for coding agents).
+- After implementing, take a PNG screenshot of the app and run `compare_images` with the Figma `nodeId`: it returns mismatch % and the regions that differ, plus a diff image.
+- `get_document_changes` shows what changed (LOCAL vs REMOTE) since a cursor; `rest_diff_versions` compares two saved versions (needs `FIGMA_PAT`).
+
+## 7. FigJam and Slides
+
+- FigJam: `create_diagram` from Mermaid flowchart text (or nodes/edges) with auto layout and labeled connectors; `read_board` returns stickies, shapes, sections, tables and the connector graph. Plus stickies, shapes, connectors, tables, code blocks.
+- Slides (plugin running in a Slides file): `list_slides`, `create_slide` (then `build_screen` with the slide as `parentId`), `reorder_slides`, `set_slide_transition`, `focus_slide`.
+
+## 8. Plan limits to tell the user about
+
+- Starter (free) plans allow one mode per variable collection; Dev Mode MCP (`get_code_context`) needs a Dev or Full seat; REST calls are heavily rate-limited on Starter/View seats. Prefer the plugin bridge.
+
+## 9. Rules
 
 - Never delete without the user asking; `delete_nodes` needs `confirm: true`.
 - Make changes in small, verifiable steps and look at the result (`view_node`) before saying it's done.

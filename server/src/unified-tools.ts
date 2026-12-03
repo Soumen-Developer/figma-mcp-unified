@@ -1,5 +1,5 @@
 /**
- * figma-mcp-unified tools layered on top of the gethopp bridge tools:
+ * figma-mcp-unified tools layered on top of the core bridge tools:
  *  - routing/status across backends (plugin bridge, REST API, Figma Desktop MCP)
  *  - REST tools that work for browser-only files
  *  - Figma Desktop Dev Mode MCP passthrough
@@ -93,11 +93,28 @@ function resolveOutputPath(p: string): string {
 function parseCodeProps(source: string): Map<string, string[] | null> {
   const props = new Map<string, string[] | null>();
   const blocks: string[] = [];
-  const re = /(?:interface\s+\w*Props\b[^{]*|type\s+\w*Props\s*=\s*(?:[^{;]*&\s*)?)\{([\s\S]*?)\n\}/g;
-  for (let m = re.exec(source); m; m = re.exec(source)) blocks.push(m[1]);
+  const head = /(?:interface\s+\w*Props\b[^{]*|type\s+\w*Props\s*=\s*(?:[^{;]*&\s*)?)\{/g;
+  for (let m = head.exec(source); m; m = head.exec(source)) {
+    // Walk to the matching closing brace so one-line and nested types both work.
+    let depth = 1;
+    let i = head.lastIndex;
+    for (; i < source.length && depth; i++) {
+      if (source[i] === "{") depth++;
+      else if (source[i] === "}") depth--;
+    }
+    blocks.push(source.slice(head.lastIndex, i - 1));
+  }
   for (const block of blocks) {
-    const lineRe = /^\s*(?:readonly\s+)?['"]?([A-Za-z_$][\w$-]*)['"]?\??\s*:\s*([^;\n]+)/gm;
-    for (let m = lineRe.exec(block); m; m = lineRe.exec(block)) {
+    // Only top-level members: drop nested object bodies first.
+    let flat = "";
+    let depth = 0;
+    for (const ch of block) {
+      if (ch === "{") depth++;
+      if (depth === 0) flat += ch;
+      if (ch === "}") depth--;
+    }
+    const memberRe = /(?:^|[;,\n])\s*(?:readonly\s+)?['"]?([A-Za-z_$][\w$-]*)['"]?\??\s*:\s*([^;,\n]+)/g;
+    for (let m = memberRe.exec(flat); m; m = memberRe.exec(flat)) {
       const literals = [...m[2].matchAll(/['"]([^'"]+)['"]/g)].map((x) => x[1]);
       props.set(m[1], literals.length ? literals : null);
     }
@@ -256,11 +273,12 @@ export function registerUnifiedTools(server: McpServer, node: Node, port: number
       file: fileRefField,
       depth: z.number().int().min(1).max(20).optional(),
       nodeIds: z.array(z.string()).optional().describe("Limit to these node ids"),
+      version: z.string().optional().describe("Read an older version (id from rest_get_versions)"),
     },
-    async ({ file, depth, nodeIds }) =>
+    async ({ file, depth, nodeIds, version }) =>
       withRest(async (rest) => {
         const { fileKey } = resolveFileRef(file);
-        return rest.getFile(fileKey, { depth: depth ?? 2, ids: nodeIds });
+        return rest.getFile(fileKey, { depth: depth ?? 2, ids: nodeIds, version });
       })
   );
 

@@ -1,4 +1,4 @@
-// Ported from @magic-spells/figma-mcp-bridge v0.4.0 plugin/code.js (MIT, see THIRD_PARTY_NOTICES.md).
+// Third-party MIT-licensed code; origin, copyright and license: THIRD_PARTY_NOTICES.md.
 // The plugin bootstrap (showUI + onmessage) is removed; figma-mcp-unified's plugin calls handleCommand directly.
 // @ts-nocheck
 
@@ -2386,7 +2386,7 @@ async function setVariable(params) {
 
   // Operation 1: Set variable value for a mode
   if (value !== undefined && modeId) {
-    variable.setValueForMode(modeId, value);
+    variable.setValueForMode(modeId, normalizeVariableValue(variable.resolvedType, value));
 
     return {
       success: true,
@@ -3619,6 +3619,27 @@ function normalizeFills(fills) {
 /**
  * Convert hex color to RGB (0-1 range)
  */
+/** Converts loose input (hex strings, {color}, numeric/boolean strings) into a value Figma accepts for the variable type. */
+function normalizeVariableValue(type, value) {
+  if (value && typeof value === 'object' && value.type === 'VARIABLE_ALIAS') return value;
+  if (type === 'COLOR') {
+    var hex = typeof value === 'string' ? value : value && typeof value === 'object' && typeof value.color === 'string' ? value.color : null;
+    if (hex !== null) {
+      if (!/^#?([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(hex.trim())) throw new Error('Invalid color "' + hex + '" (use #RRGGBB or #RRGGBBAA)');
+      var rgb = hexToRgb(hex.trim());
+      return { r: rgb.r, g: rgb.g, b: rgb.b, a: rgb.a !== undefined ? rgb.a : 1 };
+    }
+    if (value && typeof value === 'object' && 'r' in value) {
+      return { r: value.r, g: value.g, b: value.b, a: value.a !== undefined ? value.a : 1 };
+    }
+    return value;
+  }
+  if (type === 'FLOAT' && typeof value === 'string' && value.trim() !== '' && !isNaN(Number(value))) return Number(value);
+  if (type === 'BOOLEAN' && typeof value === 'string') return value.trim().toLowerCase() === 'true';
+  if (type === 'STRING' && typeof value !== 'string') return String(value);
+  return value;
+}
+
 function hexToRgb(hex) {
   // Remove # if present
   hex = hex.replace(/^#/, '');
@@ -3827,9 +3848,20 @@ async function createVariableCollection({ name, modes }) {
     // Rename the default mode
     collection.renameMode(collection.modes[0].modeId, modes[0]);
 
-    // Add additional modes (if more than 1)
+    // Add additional modes (if more than 1). Starter plans allow one mode per
+    // collection, so undo the half-made collection instead of leaving it behind.
     for (var i = 1; i < modes.length; i++) {
-      collection.addMode(modes[i]);
+      try {
+        collection.addMode(modes[i]);
+      } catch (err) {
+        collection.remove();
+        var msg = err && err.message ? err.message : String(err);
+        throw new Error(
+          /limited to \d+ modes?/i.test(msg)
+            ? 'This Figma plan allows only ' + (msg.match(/\d+/) || ['1'])[0] + ' mode(s) per collection (' + msg + '). Create the collection with fewer modes.'
+            : msg
+        );
+      }
     }
   }
 
@@ -3883,11 +3915,8 @@ async function createVariable({ collectionId, name, type, value, aliasOf, descri
     // Set direct value
     var resolvedValue = value;
 
-    // Handle color shorthand
-    if (type === 'COLOR' && value && typeof value === 'object' && value.color) {
-      var rgb = hexToRgb(value.color);
-      resolvedValue = { r: rgb.r, g: rgb.g, b: rgb.b, a: rgb.a !== undefined ? rgb.a : 1 };
-    }
+    // Accept "#RRGGBB[AA]", {color: hex}, {r,g,b,a}, numeric strings, "true"/"false".
+    resolvedValue = normalizeVariableValue(type, value);
 
     variable.setValueForMode(defaultModeId, resolvedValue);
   }

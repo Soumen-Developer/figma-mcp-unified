@@ -1,3 +1,4 @@
+// Third-party MIT-licensed code; origin, copyright and license: THIRD_PARTY_NOTICES.md.
 export interface Unit {
   unit: "PIXELS";
   value: number;

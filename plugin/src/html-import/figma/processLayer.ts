@@ -1,3 +1,4 @@
+// Third-party MIT-licensed code; origin, copyright and license: THIRD_PARTY_NOTICES.md.
 import { getImageFills } from "../utils";
 import { processImages } from "./images";
 import { getMatchingFont } from "./getFont";

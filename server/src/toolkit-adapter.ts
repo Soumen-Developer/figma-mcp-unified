@@ -1,20 +1,20 @@
 /**
- * Mounts the tools ported from @magic-spells/figma-mcp-bridge on this server.
+ * Mounts the toolkit tools (server/src/toolkit) on this server.
  *
  * Their handlers expect a bridge with sendCommand(command, payload); this
- * adapter routes those commands over the unified leader/follower bridge as
- * "ms:<command>" requests, which the unified plugin forwards to the ported
- * magic-spells plugin handlers. Only tools the gethopp base lacks (or does in
- * a weaker form) are exposed, with the "figma_" prefix dropped.
+ * adapter routes those commands over the leader/follower bridge as
+ * "tk:<command>" requests, which the plugin forwards to its toolkit command
+ * handlers. Only tools the core set lacks (or does in a weaker form) are
+ * exposed, with the "figma_" prefix dropped.
  */
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import type { Node } from "./node.js";
-import { registerTools as registerMagicSpellsTools } from "./magic-spells/index.js";
+import { registerTools as registerToolkitTools } from "./toolkit/index.js";
 
-/** magic-spells tool name → name exposed here. Anything not listed is not registered. */
-export const MAGIC_SPELLS_TOOLS: Record<string, string> = {
+/** Toolkit tool name → name exposed here. Anything not listed is not registered. */
+export const TOOLKIT_TOOLS: Record<string, string> = {
   // Query / navigation
   figma_get_nodes: "get_nodes",
   figma_get_children: "get_children",
@@ -41,6 +41,11 @@ export const MAGIC_SPELLS_TOOLS: Record<string, string> = {
   figma_move_to_page: "move_to_page",
   figma_create_ellipse: "create_ellipse",
   figma_create_line: "create_line",
+  figma_create_polygon: "create_polygon",
+  figma_create_vector: "create_vector",
+  figma_boolean_operation: "boolean_operation",
+  figma_set_blend_mode: "set_blend_mode",
+  figma_set_layout_grids: "set_layout_grids",
   // Components / instances / styles
   figma_create_component: "create_component",
   figma_detach_instance: "detach_instance",
@@ -67,6 +72,7 @@ export const MAGIC_SPELLS_TOOLS: Record<string, string> = {
   figma_rename_page: "rename_page",
   figma_delete_page: "delete_page",
   figma_duplicate_page: "duplicate_page",
+  figma_reorder_page: "reorder_page",
   figma_set_flow_starting_point: "set_flow_starting_point",
   figma_add_reaction: "add_reaction",
   figma_remove_reaction: "remove_reaction",
@@ -90,6 +96,37 @@ export const MAGIC_SPELLS_TOOLS: Record<string, string> = {
   figma_create_link_preview: "create_link_preview",
 };
 
+/** Toolkit names that map to a core tool, for rewriting cross-references in descriptions. */
+const CORE_ALIASES: Record<string, string> = {
+  figma_set_text: "set_text_content",
+  figma_get_reactions: "get_prototype_connections",
+  figma_create_connector: "create_connector",
+  figma_create_frame: "create_frame",
+  figma_create_text: "create_text",
+  figma_create_rectangle: "create_shape",
+  figma_create_instance: "create_instance",
+  figma_create_page: "create_page",
+  figma_create_section: "create_section",
+  figma_create_sticky: "create_sticky",
+  figma_create_shape_with_text: "create_shape_with_text",
+  figma_delete_nodes: "delete_nodes",
+  figma_group_nodes: "group_nodes",
+  figma_reparent_nodes: "reparent_nodes",
+  figma_set_auto_layout: "set_auto_layout",
+  figma_set_effects: "set_effects",
+  figma_set_constraints: "set_node_constraints",
+  figma_set_selection: "set_selection",
+  figma_set_visible: "set_node_visibility",
+  figma_set_opacity: "set_node_properties",
+  figma_rename_node: "set_node_properties",
+  figma_zoom_to_node: "scroll_and_zoom_into_view",
+  figma_export_node: "save_screenshots",
+  figma_list_pages: "get_metadata",
+  figma_get_context: "get_metadata",
+  figma_server_info: "figma_status",
+  figma_combine_as_variants: "combine_as_variants",
+};
+
 const fileKeyField = z
   .string()
   .optional()
@@ -97,7 +134,7 @@ const fileKeyField = z
 
 type Handler = (args: Record<string, unknown>, extra: unknown) => Promise<unknown>;
 
-export function registerMagicSpellsAdapter(server: McpServer, node: Node, port: number): string[] {
+export function registerToolkitAdapter(server: McpServer, node: Node, port: number): string[] {
   const store = new AsyncLocalStorage<{ fileKey?: string }>();
   const registered: string[] = [];
 
@@ -107,7 +144,7 @@ export function registerMagicSpellsAdapter(server: McpServer, node: Node, port: 
     isConnected: () => true,
     getDocumentInfo: () => null,
     async sendCommand(command: string, payload: Record<string, unknown> = {}) {
-      const resp = await node.sendWithParams(`ms:${command}`, undefined, payload, store.getStore()?.fileKey);
+      const resp = await node.sendWithParams(`tk:${command}`, undefined, payload, store.getStore()?.fileKey);
       if (resp.error) {
         const err = new Error(resp.error) as Error & { code?: string };
         err.code = resp.error.match(/^([A-Z][A-Z_]+):/)?.[1] ?? "OPERATION_FAILED";
@@ -119,11 +156,11 @@ export function registerMagicSpellsAdapter(server: McpServer, node: Node, port: 
 
   const proxy = {
     tool(name: string, description: string, ...rest: unknown[]) {
-      const exposed = MAGIC_SPELLS_TOOLS[name];
+      const exposed = TOOLKIT_TOOLS[name];
       if (!exposed) return;
       const handler = rest[rest.length - 1] as Handler;
       const shape = (rest.length > 1 ? rest[0] : {}) as Record<string, z.ZodTypeAny>;
-      const desc = description.replace(/\bfigma_([a-z_]+)/g, (m, n: string) => MAGIC_SPELLS_TOOLS[`figma_${n}`] ?? m);
+      const desc = description.replace(/\bfigma_([a-z_]+)/g, (m, n: string) => TOOLKIT_TOOLS[`figma_${n}`] ?? CORE_ALIASES[`figma_${n}`] ?? n);
       server.tool(exposed, desc, { ...shape, fileKey: fileKeyField }, (async (args: Record<string, unknown>, extra: unknown) => {
         const { fileKey, ...toolArgs } = args;
         return store.run({ fileKey: fileKey as string | undefined }, () => handler(toolArgs, extra));
@@ -132,6 +169,6 @@ export function registerMagicSpellsAdapter(server: McpServer, node: Node, port: 
     },
   };
 
-  registerMagicSpellsTools(proxy, bridge);
+  registerToolkitTools(proxy, bridge);
   return registered;
 }

@@ -1,4 +1,4 @@
-// Ported from @magic-spells/figma-mcp-bridge v0.4.0 src/tools/context.js (MIT, see THIRD_PARTY_NOTICES.md).
+// Third-party MIT-licensed code; origin, copyright and license: THIRD_PARTY_NOTICES.md.
 /**
  * figma_get_context tool
  * Returns current document context including connection status, file info, and selection

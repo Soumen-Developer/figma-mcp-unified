@@ -1,3 +1,4 @@
+// Third-party MIT-licensed code; origin, copyright and license: THIRD_PARTY_NOTICES.md.
 interface DropOffsetParams {
   dropPosition: { clientX: number; clientY: number };
   windowSize: { width: number; height: number };

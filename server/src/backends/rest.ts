@@ -107,7 +107,7 @@ export class FigmaRestClient {
     path: string,
     init: { method?: string; body?: unknown; query?: Record<string, unknown> } = {}
   ): Promise<T> {
-    const url = new URL(this.base + path);
+    const url = new URL(/^https?:\/\//.test(path) ? path : this.base + path);
     for (const [k, v] of Object.entries(init.query ?? {})) {
       if (v === undefined || v === null || v === "") continue;
       url.searchParams.set(k, Array.isArray(v) ? v.join(",") : String(v));
@@ -165,9 +165,9 @@ export class FigmaRestClient {
     return this.request<{ id: string; handle: string; img_url?: string }>("/me");
   }
 
-  getFile(fileKey: string, opts: { depth?: number; ids?: string[]; geometry?: boolean } = {}) {
+  getFile(fileKey: string, opts: { depth?: number; ids?: string[]; geometry?: boolean; version?: string } = {}) {
     return this.request<Record<string, unknown>>(`/files/${fileKey}`, {
-      query: { depth: opts.depth, ids: opts.ids, geometry: opts.geometry ? "paths" : undefined },
+      query: { depth: opts.depth, ids: opts.ids, geometry: opts.geometry ? "paths" : undefined, version: opts.version },
     });
   }
 
@@ -258,6 +258,22 @@ export class FigmaRestClient {
 
   getTeamProjects(teamId: string) {
     return this.request<Record<string, unknown>>(`/teams/${teamId}/projects`);
+  }
+
+  /**
+   * Calls any Figma REST endpoint. apiPath must start with /v1/ or /v2/
+   * (e.g. "/v1/files/KEY/dev_resources", "/v2/webhooks").
+   */
+  api<T = Record<string, unknown>>(
+    method: string,
+    apiPath: string,
+    init: { query?: Record<string, unknown>; body?: unknown } = {}
+  ): Promise<T> {
+    if (!/^\/v[12]\/[A-Za-z0-9_\-/:.]+$/.test(apiPath)) {
+      throw new Error(`Invalid Figma API path "${apiPath}" — it must start with /v1/ or /v2/`);
+    }
+    const origin = this.base.replace(/\/v1\/?$/, "");
+    return this.request<T>(origin + apiPath, { method: method.toUpperCase(), ...init });
   }
 }
 

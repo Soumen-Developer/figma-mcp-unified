@@ -1,11 +1,12 @@
 /**
  * figma-mcp-unified plugin handlers: screen builder, fonts/components,
  * design-system lint, accessibility audit, DS report, variables import/export,
- * component info, plus routing of "ms:<command>" requests into the ported
- * magic-spells handlers.
+ * component info, plus routing of "tk:<command>" requests into the toolkit
+ * command handlers.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { handleCommand as msHandleCommand, safeClone as msSafeClone } from "./magic-spells/handlers.js";
+import { handleCommand as tkHandleCommand, safeClone as tkSafeClone } from "./toolkit/handlers.js";
+import { handleExtrasRequest } from "./extras";
 
 type Params = Record<string, any> | undefined;
 type Rgba = { r: number; g: number; b: number; a: number };
@@ -15,7 +16,7 @@ export interface UnifiedResult {
   data?: unknown;
 }
 
-/** Request types (besides ms:*) that change the document and are blocked in Dev Mode. */
+/** Request types (besides tk:*) that change the document and are blocked in Dev Mode. */
 const UNIFIED_EDIT_TYPES = new Set(["build_from_spec", "create_instance", "import_tokens", "set_description"]);
 
 export async function handleUnifiedRequest(
@@ -23,18 +24,20 @@ export async function handleUnifiedRequest(
   nodeIds: string[] | undefined,
   params: Params
 ): Promise<UnifiedResult> {
-  if (type.startsWith("ms:")) {
+  if (type.startsWith("x_")) return handleExtrasRequest(type, nodeIds, params);
+
+  if (type.startsWith("tk:")) {
     const command = type.slice(3);
     const payload: Record<string, unknown> = { ...(params ?? {}) };
     if (nodeIds?.length && payload.nodeId === undefined) payload.nodeId = nodeIds[0];
     let result: any;
     try {
-      result = msSafeClone(await msHandleCommand(command, payload));
+      result = tkSafeClone(await tkHandleCommand(command, payload));
     } catch (err: any) {
       const code = err && err.code ? `${err.code}: ` : "";
       throw new Error(code + (err?.message ?? String(err)));
     }
-    // Some magic-spells handlers report failure as data instead of throwing.
+    // Some toolkit handlers report failure as data instead of throwing.
     if (result && typeof result === "object" && result.error && !result.success) {
       const e = result.error;
       throw new Error(typeof e === "string" ? e : `${e.code ?? "ERROR"}: ${e.message ?? JSON.stringify(e)}`);

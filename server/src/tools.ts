@@ -557,7 +557,7 @@ export function registerTools(server: McpServer, node: Node, port: number): void
 
   server.tool(
     "import_html_layers",
-    "Import a DOM serialization (JSON produced by html-figma's browser htmlToFigma()) as editable Figma layers inside a new wrapper frame — frames, text, rectangles, and SVG vectors in one call. Source must be a JSON file path inside the MCP server working directory. Optionally append the wrapper into an existing frame/section via parentId. Requires the plugin to be open in the design editor. When multiple files are connected, specify fileKey.",
+    "Import a DOM serialization (an HTML-to-Figma LayerNode JSON tree captured in a browser) as editable Figma layers inside a new wrapper frame — frames, text, rectangles, and SVG vectors in one call. Source must be a JSON file path inside the MCP server working directory. Optionally append the wrapper into an existing frame/section via parentId. Requires the plugin to be open in the design editor. When multiple files are connected, specify fileKey.",
     importHtmlLayersInput.shape,
     async ({ source, fileKey, ...params }): Promise<ToolResult> => {
       try {
@@ -1155,7 +1155,7 @@ async function loadSvgSource(source: string, workspaceRoot: string): Promise<str
 const MAX_LAYERS_JSON_BYTES = 16 * 1024 * 1024;
 
 /**
- * Reads and parses an html-figma layer-tree JSON file from inside the
+ * Reads and parses an HTML-import layer-tree JSON file from inside the
  * workspace root. Mirrors the local-path rules of loadImageSourceAsBase64.
  * @param source - JSON file path (absolute or relative to the workspace root).
  * @param workspaceRoot - The MCP server working directory.
@@ -1198,11 +1198,11 @@ async function loadLayersJson(
   } catch {
     throw new Error(`Layers source is not valid JSON: ${source}`);
   }
-  // htmlToFigma() returns a single root LayerNode; tolerate a one-element array.
+  // The browser serializer returns a single root LayerNode; tolerate a one-element array.
   const root = Array.isArray(parsed) ? parsed[0] : parsed;
   if (!root || typeof root !== "object" || typeof (root as { type?: unknown }).type !== "string") {
     throw new Error(
-      "Layers JSON must be an html-figma LayerNode tree (object with a `type` field)"
+      "Layers JSON must be a LayerNode tree (object with a `type` field)"
     );
   }
   return root as Record<string, unknown>;
@@ -1326,7 +1326,7 @@ async function requestPublicImage(url: URL, signal: AbortSignal): Promise<Incomi
         {
           agent: useAgent(url.href),
           signal,
-          headers: { "accept-encoding": "identity", "user-agent": "figma-mcp-bridge" },
+          headers: { "accept-encoding": "identity", "user-agent": "figma-mcp-unified" },
         },
         resolve
       )

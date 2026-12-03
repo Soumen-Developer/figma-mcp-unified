@@ -882,21 +882,21 @@ export const createSvgInput = z.object({
 });
 
 /**
- * A serialized layer tree produced by html-figma's browser `htmlToFigma()`.
+ * A serialized layer tree (LayerNode) captured from HTML in a browser.
  * The tree is validated loosely here (root must at least carry a node type);
  * the plugin-side renderer is the authority on the full shape.
  */
 const htmlLayerTree = z
   .object({ type: z.string().min(1) })
   .passthrough()
-  .describe("Root LayerNode of an html-figma serialization");
+  .describe("Root LayerNode of an HTML-to-Figma serialization");
 
 export const importHtmlLayersInput = z.object({
   source: z
     .string()
     .min(1)
     .describe(
-      "Path to a JSON file containing an html-figma htmlToFigma() layer tree, relative to the MCP server cwd (absolute paths must stay inside it)."
+      "Path to a JSON file containing an HTML-to-Figma LayerNode tree, relative to the MCP server cwd (absolute paths must stay inside it)."
     ),
   name: z
     .string()

@@ -1,4 +1,4 @@
-// Ported from @magic-spells/figma-mcp-bridge v0.4.0 src/tools/mutations.js (MIT, see THIRD_PARTY_NOTICES.md).
+// Third-party MIT-licensed code; origin, copyright and license: THIRD_PARTY_NOTICES.md.
 /**
  * Mutation tools - tools that modify the Figma document
  */
@@ -13,12 +13,12 @@ const EXPORT_EXTENSIONS = { PNG: 'png', SVG: 'svg', JPG: 'jpg', PDF: 'pdf' };
 
 /**
  * Build the default on-disk destination for an export.
- * os.tmpdir()/figma-mcp-bridge/<sanitized-node-id>-<timestamp>.<ext>
+ * os.tmpdir()/figma-mcp-unified/<sanitized-node-id>-<timestamp>.<ext>
  */
 function defaultExportPath(nodeId, format) {
   const ext = EXPORT_EXTENSIONS[format] || 'bin';
   const safeId = String(nodeId).replace(/[^A-Za-z0-9._-]+/g, '-');
-  return path.join(os.tmpdir(), 'figma-mcp-bridge', `${safeId}-${Date.now()}.${ext}`);
+  return path.join(os.tmpdir(), 'figma-mcp-unified', `${safeId}-${Date.now()}.${ext}`);
 }
 
 /**

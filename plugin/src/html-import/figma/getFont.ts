@@ -1,3 +1,4 @@
+// Third-party MIT-licensed code; origin, copyright and license: THIRD_PARTY_NOTICES.md.
 const fontCache: { [key: string]: FontName | undefined } = {};
 
 const normalizeName = (str: string) => str.toLowerCase().replace(/[^a-z]/gi, "");

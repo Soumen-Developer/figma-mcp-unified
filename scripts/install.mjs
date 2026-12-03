@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 /**
  * Registers figma-mcp-unified (and Figma's official remote MCP server) in every
- * AI agent found on this computer: Claude Code, Claude Desktop, Cursor, VS Code,
- * Windsurf, Gemini CLI, Codex and Hermes. Works on macOS, Windows and Linux.
+ * AI agent found on this computer: Claude Code, Claude Desktop, Cursor, VS Code
+ * (+ Insiders), Windsurf, Gemini CLI, Antigravity, Codex, Hermes, Cline, Roo
+ * Code, Kiro, OpenCode, Zed, Amazon Q, LM Studio, GitHub Copilot CLI and Qwen
+ * Code. Agents that aren't installed are skipped. Works on macOS, Windows and
+ * Linux. Check the result with `npm run doctor`.
  *
  *   node scripts/install.mjs                 install / update everywhere
  *   node scripts/install.mjs --dry-run       show what would change
@@ -168,7 +171,10 @@ function claudeCode() {
           officialNote = "; added official Figma remote MCP";
         }
       } catch (e) {
-        officialNote = `; official Figma server not added (${String(e.stderr || e.message).trim().split("\n")[0]})`;
+        const msg = String(e.stderr || e.stdout || e.message);
+        officialNote = /already (enabled|exists)/i.test(msg)
+          ? "; official Figma plugin/server already enabled"
+          : `; official Figma server not added (${msg.trim().split("\n")[0]})`;
       }
     }
     log(agent, "configured", `claude mcp (user scope)${officialNote}`);
@@ -296,7 +302,34 @@ function savePat() {
   log("figma token", "saved", `${file} (owner-only)`);
 }
 
+/**
+ * More JSON-configured agents: [agent, config file, servers key, our entry,
+ * official remote entry (or null), folder that must exist].
+ */
+export function extraClients() {
+  const ad = appData();
+  const vsGlobal = (ext) => path.join(ad, "Code", "User", "globalStorage", ext);
+  const env = RUN_SCRIPT ? serverEnv : undefined;
+  const zedDir = PLATFORM === "win32" ? path.join(ad, "Zed") : path.join(HOME, ".config", "zed");
+  return [
+    ["vscode-insiders", path.join(ad, "Code - Insiders", "User", "mcp.json"), "servers", { type: "stdio", ...stdioEntry() }, { type: "http", url: OFFICIAL_URL }, path.join(ad, "Code - Insiders", "User")],
+    ["antigravity", path.join(HOME, ".gemini", "antigravity", "mcp_config.json"), "mcpServers", stdioEntry(), { serverUrl: OFFICIAL_URL }, path.join(HOME, ".gemini", "antigravity")],
+    ["cline", path.join(vsGlobal("saoudrizwan.claude-dev"), "settings", "cline_mcp_settings.json"), "mcpServers", { ...stdioEntry(), disabled: false }, null, vsGlobal("saoudrizwan.claude-dev")],
+    ["roo-code", path.join(vsGlobal("rooveterinaryinc.roo-cline"), "settings", "mcp_settings.json"), "mcpServers", { ...stdioEntry(), disabled: false }, null, vsGlobal("rooveterinaryinc.roo-cline")],
+    ["kiro", path.join(HOME, ".kiro", "settings", "mcp.json"), "mcpServers", { ...stdioEntry(), disabled: false }, null, path.join(HOME, ".kiro")],
+    ["opencode", path.join(HOME, ".config", "opencode", "opencode.json"), "mcp", { type: "local", command: [NODE, ENTRY], enabled: true, ...(env ? { environment: env } : {}) }, { type: "remote", url: OFFICIAL_URL, enabled: true }, path.join(HOME, ".config", "opencode")],
+    ["zed", path.join(zedDir, "settings.json"), "context_servers", { source: "custom", command: NODE, args: [ENTRY], env: env ?? {} }, null, zedDir],
+    ["amazon-q", path.join(HOME, ".aws", "amazonq", "mcp.json"), "mcpServers", stdioEntry(), null, path.join(HOME, ".aws", "amazonq")],
+    ["lm-studio", path.join(HOME, ".lmstudio", "mcp.json"), "mcpServers", stdioEntry(), null, path.join(HOME, ".lmstudio")],
+    ["copilot-cli", path.join(HOME, ".copilot", "mcp-config.json"), "mcpServers", { type: "local", ...stdioEntry(), tools: ["*"] }, null, path.join(HOME, ".copilot")],
+    ["qwen-code", path.join(HOME, ".qwen", "settings.json"), "mcpServers", stdioEntry(), { httpUrl: OFFICIAL_URL }, path.join(HOME, ".qwen")],
+  ];
+}
+
 // ---------------------------------------------------------------------------
+if (process.argv[1] && path.resolve(process.argv[1]) !== fileURLToPath(import.meta.url)) {
+  // Imported (by doctor.mjs): expose helpers only.
+} else {
 if (!UNINSTALL && !existsSync(ENTRY)) {
   console.error(`Server not built: ${ENTRY} is missing. Run "npm run build" (or "bun run build") in ${ROOT} first.`);
   process.exit(1);
@@ -310,9 +343,11 @@ jsonClient("cursor", path.join(HOME, ".cursor", "mcp.json"), "mcpServers", stdio
 jsonClient("vscode", path.join(ad, "Code", "User", "mcp.json"), "servers", { type: "stdio", ...stdioEntry() }, { type: "http", url: OFFICIAL_URL }, { requireDir: path.join(ad, "Code", "User") });
 jsonClient("windsurf", path.join(HOME, ".codeium", "windsurf", "mcp_config.json"), "mcpServers", stdioEntry(), { serverUrl: OFFICIAL_URL }, { requireDir: path.join(HOME, ".codeium", "windsurf") });
 jsonClient("gemini", path.join(HOME, ".gemini", "settings.json"), "mcpServers", stdioEntry(), { httpUrl: OFFICIAL_URL }, { requireDir: path.join(HOME, ".gemini") });
+for (const [agent, file, key, entry, remote, dir] of extraClients()) jsonClient(agent, file, key, entry, remote, { requireDir: dir });
 codex();
 hermes();
 installSkill("claude-code", path.join(HOME, ".claude", "skills", "figma-unified"), path.join(HOME, ".claude"));
+installSkill("codex", path.join(HOME, ".codex", "skills", "figma-unified"), path.join(HOME, ".codex"));
 installSkill("hermes", path.join(HOME, ".hermes", "skills", "design", "figma-unified"), path.join(HOME, ".hermes"));
 
 const width = Math.max(...results.map((r) => r.agent.length));
@@ -326,6 +361,8 @@ Next steps
      then run it in each file you want agents to edit (Plugins → Development → Figma MCP Unified).
   2. Claude Desktop: add Figma's official server under Settings → Connectors for browser-file edits.
   3. Restart the agents (or reload their MCP servers) so they pick up the change.
-  4. Optional: FIGMA_PAT=figd_… node scripts/install.mjs --save-pat   (read browser-only files)`);
+  4. Check everything: npm run doctor
+  5. Optional: FIGMA_PAT=figd_… node scripts/install.mjs --save-pat   (read browser-only files)`);
 }
 if (results.some((r) => r.status === "failed")) process.exitCode = 1;
+}

@@ -1,2 +1,2 @@
-// Types for the ported magic-spells tool registry (plain JavaScript).
+// Types for the toolkit tool registry (plain JavaScript).
 export function registerTools(server: unknown, bridge: unknown): void;
