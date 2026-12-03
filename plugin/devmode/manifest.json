@@ -1,0 +1,23 @@
+{
+  "name": "Figma MCP Unified (Dev Mode)",
+  "id": "figma-mcp-unified-devmode",
+  "api": "1.0.0",
+  "main": "dist/code.js",
+  "ui": "dist/index.html",
+  "permissions": [
+    "teamlibrary"
+  ],
+  "networkAccess": {
+    "allowedDomains": [
+      "ws://localhost:1995"
+    ],
+    "reasoning": "Connects to the local figma-mcp-unified MCP server over WebSocket so AI agents on this computer can read and edit the open file."
+  },
+  "documentAccess": "dynamic-page",
+  "editorType": [
+    "dev"
+  ],
+  "capabilities": [
+    "inspect"
+  ]
+}

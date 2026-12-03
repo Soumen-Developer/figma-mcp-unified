@@ -178,6 +178,8 @@ The plugin is the small piece that runs **inside Figma** so the AI can work on y
 > [!TIP]
 > On a Mac, press <kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>G</kbd> in the file window, paste `~/figma-mcp-unified/plugin/manifest.json` and press <kbd>Enter</kbd>.
 
+The plugin works in **design files, FigJam boards and Slides decks**. Using **Dev Mode**? Figma doesn't allow one plugin in both Dev Mode and FigJam, so there's a second, optional plugin: import `figma-mcp-unified/plugin/devmode/manifest.json` the same way (it's read-only, like all Dev Mode plugins).
+
 > [!WARNING]
 > **Pick the file inside the `figma-mcp-unified` folder.** If you tried other Figma bridge plugins before, Figma may list them too. They use a different connection and won't work with this server. The right one is called **Figma MCP Unified**.
 
@@ -394,7 +396,7 @@ The token is saved only on your computer, in a private file.
 | Plugin closed after an update | Updating rebuilds the plugin and Figma closes it. Just start it again from Plugins → Development. |
 | doctor: *"running v1.0.0, built v1.1.0"* | An AI app still runs the old server. Restart your AI apps. |
 | *"Limited to 1 modes"* | Free/Starter Figma plans allow one mode per variable collection. Use one mode, or upgrade. |
-| Plugin isn't in the menu | Do step 3 of [setup](#-set-it-up-in-5-steps) again with `figma-mcp-unified/plugin/manifest.json`. |
+| Plugin isn't in the menu | Do step 3 of [setup](#-set-it-up-in-5-steps) again with `figma-mcp-unified/plugin/manifest.json` (importing again updates it). In Dev Mode use `plugin/devmode/manifest.json`. |
 | AI doesn't know about Figma | Restart the AI app. Still nothing? Run `npm run agents:install` in the folder and restart again. |
 | It changed the wrong file | Say which file: *"in the file called X"*, or paste its link. |
 | **"Rate limit"** message | That's the Figma token limit. Use the desktop plugin instead. |

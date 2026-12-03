@@ -16,11 +16,7 @@
   "documentAccess": "dynamic-page",
   "editorType": [
     "figma",
-    "dev",
     "figjam",
     "slides"
-  ],
-  "capabilities": [
-    "inspect"
   ]
 }

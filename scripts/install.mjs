@@ -359,6 +359,8 @@ Next steps
   1. Figma Desktop → Plugins → Development → Import plugin from manifest… →
      ${MANIFEST}
      then run it in each file you want agents to edit (Plugins → Development → Figma MCP Unified).
+     It works in design files, FigJam boards and Slides decks. For Dev Mode, also import
+     ${path.join(ROOT, "plugin", "devmode", "manifest.json")} (optional, read-only).
   2. Claude Desktop: add Figma's official server under Settings → Connectors for browser-file edits.
   3. Restart the agents (or reload their MCP servers) so they pick up the change.
   4. Check everything: npm run doctor

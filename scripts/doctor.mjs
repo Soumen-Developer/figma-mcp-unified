@@ -236,7 +236,10 @@ function figma() {
     const list = readJson(settings).localFileExtensions ?? [];
     const hit = list.find((e) => path.resolve(e.manifestPath ?? "") === MANIFEST);
     add("figma", "plugin imported", hit ? "ok" : "fail", hit ? `"${hit.lastKnownName ?? NAME}" from this folder` : "not imported from this folder", hit ? "" : `Figma → Plugins → Development → Import plugin from manifest… → ${MANIFEST}`);
-    const others = list.filter((e) => e.lastKnownName && /mcp|bridge/i.test(e.lastKnownName) && path.resolve(e.manifestPath ?? "") !== MANIFEST);
+    const DEV_MANIFEST = path.join(ROOT, "plugin", "devmode", "manifest.json");
+    const dev = list.find((e) => path.resolve(e.manifestPath ?? "") === DEV_MANIFEST);
+    add("figma", "Dev Mode plugin", dev ? "ok" : "skip", dev ? "imported (optional)" : "not imported (optional: only for Dev Mode)", dev ? "" : `Optional: import ${DEV_MANIFEST}`);
+    const others = list.filter((e) => e.lastKnownName && /mcp|bridge/i.test(e.lastKnownName) && ![MANIFEST, DEV_MANIFEST].includes(path.resolve(e.manifestPath ?? "")));
     if (others.length) add("figma", "other bridge plugins", "warn", others.map((o) => o.lastKnownName).join(", "), "Run only \"Figma MCP Unified\" in your files; other bridge plugins use a different port");
   } catch (e) {
     add("figma", "plugin imported", "warn", `could not read Figma settings: ${e.message}`);
