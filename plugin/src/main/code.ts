@@ -140,7 +140,13 @@ const sendStatus = () => {
       fileName: figma.root.name,
       fileKey: getFileKey(),
       selectionCount: figma.currentPage.selection.length,
-      pageName: figma.currentPage.name,
+      pageName: (() => {
+        try {
+          return figma.currentPage.name;
+        } catch {
+          return undefined;
+        }
+      })(),
       editorType: figma.editorType,
     },
   });
@@ -3184,6 +3190,17 @@ const postUiCollapseState = () => {
 // collapsed state is restored. The iframe still loads and runs while hidden.
 figma.showUI(__html__, { width: UI_WIDTH, height: UI_EXPANDED_HEIGHT, visible: false });
 
+/** Shows start-up problems in Figma so they can be reported (instead of a silent close). */
+const reportStartupError = (where: string, err: unknown) => {
+  const msg = err instanceof Error ? err.message : String(err);
+  console.error(`[figma-mcp-unified] ${where}:`, err);
+  try {
+    figma.notify(`Figma MCP Unified (${figma.editorType}): ${where} failed — ${msg}`, { error: true, timeout: 15000 });
+  } catch {
+    // notify itself unavailable
+  }
+};
+
 figma.clientStorage
   .getAsync(UI_COLLAPSED_KEY)
   .then((stored) => {
@@ -3197,15 +3214,29 @@ figma.clientStorage
     postUiCollapseState();
     figma.ui.show();
   });
-sendStatus();
-
-figma.on("selectionchange", () => {
+try {
   sendStatus();
-});
+} catch (err) {
+  reportStartupError("status", err);
+}
 
-figma.on("currentpagechange", () => {
-  sendStatus();
-});
+try {
+  figma.on("selectionchange", () => {
+    sendStatus();
+  });
+} catch (err) {
+  reportStartupError("selectionchange", err);
+}
+
+// Optional hooks: never let an editor that lacks an event (FigJam, Slides,
+// Dev Mode) stop the plugin from starting.
+try {
+  figma.on("currentpagechange", () => {
+    sendStatus();
+  });
+} catch (err) {
+  console.warn("[figma-mcp-unified] currentpagechange unavailable:", err);
+}
 
 figma.ui.onmessage = async (message) => {
   if (message.type === "ui-ready") {
